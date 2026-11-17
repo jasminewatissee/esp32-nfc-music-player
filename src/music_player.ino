@@ -6,7 +6,7 @@
 #include "music_core.h"
 #include "sonos_client.h"
 
-constexpr uint8_t SS_PIN = 5, RST_PIN = 21, LED_PIN = 2;
+constexpr uint8_t SS_PIN = 5, RST_PIN = 21, LED_PIN = 22;
 constexpr uint8_t LED_BRIGHTNESS = 50;  // 0–255 PWM duty; 20% power.
 constexpr uint32_t LED_MS = 300, POLL_MS = 100, REMOVAL_MS = 500;
 MFRC522 rfid(SS_PIN, RST_PIN);

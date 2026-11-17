@@ -47,13 +47,13 @@ uses SPI. Connect the reader to **3.3 V**, not the ESP32's 5V/VIN pin, and use
 Wire the external LED as follows:
 
 ```text
-ESP32 GPIO 2 ── 220–330 Ω resistor ── LED anode (+)
+ESP32 GPIO 22 ── 220–330 Ω resistor ── LED anode (+)
 ESP32 GND   ───────────────────────── LED cathode (−)
 ```
 
 The anode is usually the longer lead; the cathode is usually the shorter lead
 beside the flat edge of the LED body. The LED is active high. If your board has an
-active-high onboard LED on GPIO 2, you can use that instead of an external LED.
+active-high onboard LED on GPIO 22, you can use that instead of an external LED.
 
 For another pin layout, update `SS_PIN`, `RST_PIN`, and `LED_PIN`, along with the
 `SPI.begin(18, 19, 23, SS_PIN)` call in the sketch. Changing the PlatformIO board
@@ -212,7 +212,6 @@ playback behavior as a tag scan. See the [PlatformIO monitor options](https://do
 | --- | --- |
 | `pio: command not found` | Use the PlatformIO IDE terminal in VS Code, or install PlatformIO CLI shell integration. |
 | No serial port or upload fails | Use a USB data cable, check the selected port and your board's USB-to-serial driver, close other serial monitors, and try the BOOT procedure above. |
-| Upload fails with the LED connected | GPIO 2 affects ESP32 bootloader entry. Disconnect the external LED temporarily and check its polarity and wiring against [Espressif's GPIO 2 guidance](https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html#gpio2). |
 | Garbled serial output | Set the monitor to 115200 baud. |
 | RC522 version `0x00` / `0xFF`, or no tag detected | Check 3.3 V power, common ground, SPI wiring, and soldered headers. Shorten wires and move the tag closer; restart after correcting wiring. |
 | Unsupported tag or no supported NDEF URL | Use an NTAG213/215/216 with one NDEF URL/URI record and a full supported HTTPS Spotify link. A text record or a MIFARE Classic card will not work. |
