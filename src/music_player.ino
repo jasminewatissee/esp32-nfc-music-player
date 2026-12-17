@@ -23,12 +23,26 @@ void networkTask(void*) {
   WiFi.setAutoReconnect(false);
   uint32_t nextAttempt = 0, backoff = 1000, connectStarted = 0;
   bool connecting = false;
+#if defined(SONOS_TEST_ON_BOOT) && SONOS_TEST_ON_BOOT
+  bool bootTestPending = true;
+#endif
   for (;;) {
     uint32_t now = millis();
     if (WiFi.status() == WL_CONNECTED) {
       backoff = 1000;
       if (connecting) Serial.println("Wi-Fi connected; ready for a new scan.");
       connecting = false;
+#if defined(SONOS_TEST_ON_BOOT) && SONOS_TEST_ON_BOOT
+      if (bootTestPending) {
+        bootTestPending = false;
+        Serial.printf("Sonos boot test from %s: %s\n", WiFi.localIP().toString().c_str(), SONOS_TEST_URL);
+        music::Selection selection;
+        if (!music::parseSpotify(SONOS_TEST_URL, selection) || selection.kind != music::Kind::Track)
+          Serial.println("Invalid SONOS_TEST_URL. Set it to a Spotify track link.");
+        else if (!playOnSonos(selection))
+          Serial.println("Sonos boot test failed or playback could not be confirmed.");
+      }
+#endif
     } else if (connecting) {
       if (now - connectStarted >= 10000) {
         WiFi.disconnect();
@@ -81,12 +95,12 @@ bool readSelection(music::Selection& selection) {
   }
   std::string uri;
   if (!music::decodeUri(data, capacity, uri)) {
-    Serial.println("No supported Spotify NDEF URL. Use an open.spotify.com track, album, or playlist link.");
+    Serial.println("No supported Spotify NDEF URL. Use an open.spotify.com track, album, artist, or playlist link.");
     return false;
   }
   Serial.printf("Scanned URL: %s\n", uri.c_str());
   if (!music::parseSpotify(uri, selection)) {
-    Serial.println("No supported Spotify NDEF URL. Use an open.spotify.com track, album, or playlist link.");
+    Serial.println("No supported Spotify NDEF URL. Use an open.spotify.com track, album, artist, or playlist link.");
     return false;
   }
   return true;
