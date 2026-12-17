@@ -14,7 +14,7 @@ static std::vector<uint8_t> tag(const std::string& suffix, uint8_t prefix = 4) {
 int main() {
   const std::string id = "6sH1FvX2nqd7ZFMeKyi0cs";
   Selection s;
-  for (const auto* kind : {"track", "album", "playlist"}) {
+  for (const auto* kind : {"track", "album", "playlist", "artist"}) {
     std::string url = std::string("https://open.spotify.com/") + kind + "/" + id;
     assert(parseSpotify(url, s));
     assert(s.id == id);
@@ -30,7 +30,7 @@ int main() {
     assert(decodeUri(bytes.data(), bytes.size(), decoded));
   }
   for (auto bad : {"https://open.spotify.com.evil/track/", "http://open.spotify.com/track/",
-                  "https://spotify.link/", "spotify:track:", "https://open.spotify.com/artist/",
+                  "https://spotify.link/", "spotify:track:", "https://open.spotify.com/show/",
                   "https://open.spotify.com/track/extra/", "https://open.spotify.com@evil/track/"})
     assert(!parseSpotify(std::string(bad) + id, s));
   assert(!parseSpotify("https://open.spotify.com/track/short", s));
@@ -72,6 +72,11 @@ int main() {
   assert(enqueueUri(s) == "x-rincon-cpcontainer:1004206cspotify%3aalbum%3a" + id);
   s.kind = Kind::Playlist;
   assert(enqueueUri(s) == "x-rincon-cpcontainer:1006206cspotify%3aplaylist%3a" + id);
+  assert(parseSpotify("https://open.spotify.com/artist/" + id, s) && s.kind == Kind::Artist);
+  assert(enqueueUri(s) == "x-rincon-cpcontainer:100e206cspotify%3aartistTopTracks%3a" + id);
+  const auto artistMetadata = metadata(s, 2311, "");
+  assert(artistMetadata.find("100c206cspotify%3aartistTopTracks%3a" + id) != std::string::npos);
+  assert(artistMetadata.find("<upnp:class>object.container.playlistContainer</upnp:class>") != std::string::npos);
   // Exercise malformed lengths and flags under the sanitizers.
   for (size_t i = 0; i < bytes.size(); ++i)
     for (unsigned v = 0; v < 256; ++v) {

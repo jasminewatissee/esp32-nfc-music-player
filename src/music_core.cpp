@@ -73,6 +73,7 @@ bool parseSpotify(const std::string& uri, Selection& selection) {
   if (type == "track") kind = Kind::Track;
   else if (type == "album") kind = Kind::Album;
   else if (type == "playlist") kind = Kind::Playlist;
+  else if (type == "artist") kind = Kind::Artist;
   else return false;
   selection = {kind, id};
   return true;
@@ -92,26 +93,42 @@ std::string xmlEscape(const std::string& value) {
   }
   return out;
 }
-static std::string encoded(const Selection& s) {
-  const char* type = s.kind == Kind::Track ? "track" : s.kind == Kind::Album ? "album" : "playlist";
-  return std::string("spotify%3a") + type + "%3a" + s.id;
+struct SonosFormat {
+  const char* type;
+  const char* uriPrefix;
+  const char* itemPrefix;
+  const char* upnpClass;
+};
+
+static SonosFormat formatFor(Kind kind) {
+  switch (kind) {
+    case Kind::Track:
+      return {"track", "", "00032020", "object.item.audioItem.musicTrack"};
+    case Kind::Album:
+      return {"album", "x-rincon-cpcontainer:1004206c", "00040000", "object.container.album.musicAlbum"};
+    case Kind::Artist:
+      return {"artistTopTracks", "x-rincon-cpcontainer:100e206c", "100c206c", "object.container.playlistContainer"};
+    case Kind::Playlist:
+      return {"playlist", "x-rincon-cpcontainer:1006206c", "1006206c", "object.container.playlistContainer"};
+  }
+  return {};
+}
+static std::string encoded(const SonosFormat& format, const std::string& id) {
+  return std::string("spotify%3a") + format.type + "%3a" + id;
 }
 std::string enqueueUri(const Selection& s) {
-  const char* prefix = s.kind == Kind::Track ? "" : s.kind == Kind::Album ?
-    "x-rincon-cpcontainer:1004206c" : "x-rincon-cpcontainer:1006206c";
-  return prefix + encoded(s);
+  const auto format = formatFor(s.kind);
+  return format.uriPrefix + encoded(format, s.id);
 }
 std::string metadata(const Selection& s, unsigned serviceId, const std::string& descriptor) {
-  const char* key = s.kind == Kind::Track ? "00032020" : s.kind == Kind::Album ? "00040000" : "1006206c";
-  const char* cls = s.kind == Kind::Track ? "object.item.audioItem.musicTrack" :
-    s.kind == Kind::Album ? "object.container.album.musicAlbum" : "object.container.playlistContainer";
+  const auto format = formatFor(s.kind);
   std::string desc = descriptor.empty() ? "SA_RINCON" + std::to_string(serviceId) +
     "_X_#Svc" + std::to_string(serviceId) + "-0-Token" : descriptor;
   return "<DIDL-Lite xmlns:dc=\"http://purl.org/dc/elements/1.1/\" "
     "xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" "
     "xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\"><item id=\"" +
-    xmlEscape(key + encoded(s)) + "\" parentID=\"-1\" restricted=\"true\"><dc:title></dc:title><upnp:class>" +
-    cls + "</upnp:class><desc id=\"cdudn\" nameSpace=\"urn:schemas-rinconnetworks-com:metadata-1-0/\">" +
+    xmlEscape(format.itemPrefix + encoded(format, s.id)) + "\" parentID=\"-1\" restricted=\"true\"><dc:title></dc:title><upnp:class>" +
+    format.upnpClass + "</upnp:class><desc id=\"cdudn\" nameSpace=\"urn:schemas-rinconnetworks-com:metadata-1-0/\">" +
     xmlEscape(desc) + "</desc></item></DIDL-Lite>";
 }
 }

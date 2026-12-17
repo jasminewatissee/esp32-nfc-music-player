@@ -4,7 +4,7 @@
 #include <string>
 
 namespace music {
-enum class Kind { Track, Album, Playlist };
+enum class Kind { Track, Album, Playlist, Artist };
 struct Selection { Kind kind; std::string id; };
 // The tag user-memory area begins at page 4; all inputs are bounded.
 bool decodeUri(const uint8_t* data, size_t size, std::string& uri);
