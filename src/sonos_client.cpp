@@ -8,6 +8,7 @@
 using namespace tinyxml2;
 namespace {
 constexpr uint16_t TIMEOUT_MS = 2500;
+constexpr uint16_t ENQUEUE_TIMEOUT_MS = 5000;
 constexpr size_t MAX_RESPONSE = 65536;
 const char* AV = "urn:schemas-upnp-org:service:AVTransport:1";
 const char* TOPOLOGY = "urn:schemas-upnp-org:service:ZoneGroupTopology:1";
@@ -52,7 +53,7 @@ bool request(const String& ip, const char* path, const char* service,
   WiFiClient socket;
   HTTPClient http;
   http.setConnectTimeout(TIMEOUT_MS);
-  http.setTimeout(TIMEOUT_MS);
+  http.setTimeout(action && strcmp(action, "AddURIToQueue") == 0 ? ENQUEUE_TIMEOUT_MS : TIMEOUT_MS);
   if (!http.begin(socket, "http://" + ip + ":1400" + path)) return false;
   int code;
   if (action) {
