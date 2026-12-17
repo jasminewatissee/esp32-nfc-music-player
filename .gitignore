@@ -2,3 +2,4 @@ config.h
 .pio/
 .build/
 .vscode/
+.DS_Store
